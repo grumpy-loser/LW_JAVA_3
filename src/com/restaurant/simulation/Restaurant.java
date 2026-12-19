@@ -8,6 +8,10 @@ import com.restaurant.workers.Waiter;
 
 import java.util.ArrayList;
 import java.util.List;
+/**
+ * Orchestrator: owns all shared resources and worker threads.
+ * Lifecycle: new -> start() -> runFor(ms) -> (close() is called inside runFor).
+ */
 
 public class Restaurant {
     private final SimulationConfig config;
@@ -16,6 +20,10 @@ public class Restaurant {
     private final StatsCollector stats;
     private final Menu menu = new Menu();
 
+    // Workers and their threads are kept separately:
+    //   stop()/interrupt()/join() target the Thread;
+    //   stop() targets the Runnable (Waiter).
+
     private final List<Waiter> waiters = new ArrayList<>();
     private final List<Cook>   cooks   = new ArrayList<>();
     private final List<Thread> waiterThreads = new ArrayList<>();
@@ -23,10 +31,11 @@ public class Restaurant {
 
     public Restaurant(SimulationConfig config) {
         this.config = config;
+        // Shared resources are created here, threads are NOT started yet.
         this.queue = new OrderQueue(config.getQueueCapacity());
         this.equipmentPool = new EquipmentPool(config.getEquipmentCapacity());
         this.stats = new StatsCollector();
-
+        // Spawn Waiter objects and their Threads
         for (int i = 0; i < config.getWaiterCount(); i++) {
             Waiter w = new Waiter(i, queue, menu, stats,
                     config.getMinOrderIntervalMs(),
@@ -35,41 +44,50 @@ public class Restaurant {
             waiters.add(w);
             waiterThreads.add(new Thread(w, "waiter-" + i));
         }
+        // spawn Cook objects and their Threads
         for (int i = 0; i < config.getCookCount(); i++) {
             Cook c = new Cook(i, queue, equipmentPool, stats, config.getPollTimeoutMs());
             cooks.add(c);
             cookThreads.add(new Thread(c, "cook-" + i));
         }
     }
-
+    /** Starts the simulation: records start time, then launches every thread. */
     public void start() {
-        stats.markStart();
+        stats.markStart(); // before Thread.start() so timing starts with first worker
         waiterThreads.forEach(Thread::start);
         cookThreads.forEach(Thread::start);
     }
-
+    /** Runs the simulation for the given duration, then shuts it down. */
     public void runFor(long durationMs) throws InterruptedException {
-        Thread.sleep(durationMs);
+        Thread.sleep(durationMs);  // main sleeps while workers run in background
         close();
     }
-
+    /**
+     * Shutdown sequence. The order of steps below is critical:
+     *   1. stop waiters (flag)           - they will exit their loop
+     *   2. interrupt waiters             - unblock sleep()/put()
+     *   3. join waiters                  - wait until they actually terminate
+     *   4. close queue                   - signal cooks that no more orders will arrive
+     *   5. join cooks (do NOT interrupt) - they must finish orders they already took
+     *   6. mark end + print report
+     */
     public void close() {
-        // 1. Сначала просим официантов остановиться (флаг)
+        //  Сначала просим официантов остановиться (флаг)
         waiters.forEach(Waiter::stop);
 
-        // 2. Прерываем их потоки — они могут спать в Thread.sleep или висеть на queue.put()
+        //  Прерываем их потоки — они могут спать в Thread.sleep или висеть на queue.put()
         waiterThreads.forEach(Thread::interrupt);
 
-        // 3. Ждём, пока официанты реально завершатся
+        // Ждём, пока официанты реально завершатся
         waiterThreads.forEach(Restaurant::joinUnchecked);
 
-        // 4. Теперь закрываем очередь — повара увидят closed && empty и выйдут
+        // закрываем очередь — повара увидят closed и empty и выйдут
         queue.close();
 
-        // 5. Поваров НЕ прерываем — они сами выйдут по poll() == null и closed
+        //Поваров НЕ прерываем — они сами выйдут по poll() == null и closed
         cookThreads.forEach(Restaurant::joinUnchecked);
 
-        // 6. Фиксируем конец и печатаем отчёт
+        // Фиксируем конец и печатаем отчёт
         stats.markEnd();
         stats.printReport();
     }
