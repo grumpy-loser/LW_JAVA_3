@@ -4,10 +4,27 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+/** Represents {@link Menu}.
+ * <p>
+ * A list of {@link Dish} objects the restaurant offers.
+ * <p>
+ *  Initialized by {@link List} {@code dishes}
+ *  and {@link Random} {@code random}.
+ *  <p>
+ *  {@link Menu} supports constructor, getter of the list
+ *  and generator of a random order.
+ * */
 public final class Menu {
+
+    /** List of the dishes.*/
     private final List<Dish> dishes;
+    /** Instance of class Random to generate random numbers.*/
     private final Random random = new Random();
 
+    /** Default constructor.
+     * <p>
+     * Constructs {@link Menu} with a list of
+     * hardcoded {@link Dish} dishes.*/
     public Menu() {
         this.dishes = List.of(
                 new Dish("Суп",           EquipmentType.STOVE,  800),
@@ -21,11 +38,17 @@ public final class Menu {
         );
     }
 
+    /** Returns the list of dishes. */
     public List<Dish> getDishes() { return dishes; }
 
-    /**
-     * @param id       уникальный id заказа
-     * @param maxItems максимальное число позиций (от 1 до maxItems)
+    /** Generates a random order.
+     * <p>
+     * Checks if maxItems is valid, then creates an {@link Order}
+     * list of random length (from 1 to maxItems). Then for each
+     * position picks a random dish from the Menu.
+     * @param id       unique id for the order.
+     * @param maxItems max number of positions (from 1 to maxItems)
+     * @return {@link Order}
      */
     public Order generateOrder(int id, int maxItems) {
         if (maxItems <= 0) {

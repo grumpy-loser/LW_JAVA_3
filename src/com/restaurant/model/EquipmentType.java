@@ -1,8 +1,9 @@
 package com.restaurant.model;
 
+/** Lists types of equipment cooks can use.
+ * */
 public enum EquipmentType {
-    /// ВАЖНО: порядок ordinal() используется в EquipmentPool
-    ///для сортировки при захвате (защита от deadlock).
+    /** The order original() is used in EquipmentPool to sort (protection from deadlock). */
     OVEN,
     STOVE,
     GRILL,
