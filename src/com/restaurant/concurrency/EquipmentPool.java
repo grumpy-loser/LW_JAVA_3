@@ -10,9 +10,21 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
 
+/**
+ * Equipment pool for the Producer–Consumer pattern.
+ * Manages access to kitchen equipment using {@link Semaphore} instances.
+ * Each equipment type is backed by a semaphore with permits equal to the number of available units.
+ */
 public class EquipmentPool {
     private final Map<EquipmentType, Semaphore> semaphores;
 
+    /**
+     * Initializes the equipment pool with specified capacities per type.
+     *
+     * @param capacityPerType a map from {@link EquipmentType} to the number of units (permits).
+     *                        If a type is missing, it defaults to 1 unit.
+     * @throws IllegalArgumentException if any capacity is less than or equal to 0.
+     */
     public EquipmentPool(Map<EquipmentType, Integer> capacityPerType) {
         this.semaphores = new EnumMap<>(EquipmentType.class);
         for (EquipmentType t : EquipmentType.values()) {
@@ -22,11 +34,18 @@ public class EquipmentPool {
         }
     }
 
+    /**
+     * Acquires all specified equipment types atomically.
+     * Uses a sorted order to prevent deadlocks. Rolls back on interruption.
+     *
+     * @param types the set of {@link EquipmentType}s to acquire.
+     * @throws InterruptedException if the thread is interrupted while waiting for permits.
+     */
     public void acquireAll(Set<EquipmentType> types) throws InterruptedException {
         if (types == null || types.isEmpty()) return;
 
         EquipmentType[] sorted = types.toArray(new EquipmentType[0]);
-        Arrays.sort(sorted); // по ordinal()
+        Arrays.sort(sorted); // consistent acquisition order prevents circular wait deadlock
 
         List<EquipmentType> acquired = new ArrayList<>(sorted.length);
         try {
@@ -35,6 +54,7 @@ public class EquipmentPool {
                 acquired.add(t);
             }
         } catch (InterruptedException e) {
+            // rollback: release permits acquired before the interruption
             for (EquipmentType t : acquired) {
                 semaphores.get(t).release();
             }
@@ -42,6 +62,11 @@ public class EquipmentPool {
         }
     }
 
+    /**
+     * Releases all specified equipment types.
+     *
+     * @param types the set of {@link EquipmentType}s to release.
+     */
     public void releaseAll(Set<EquipmentType> types) {
         if (types == null) return;
         for (EquipmentType t : types) {
