@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
 
+import com.restaurant.app.Main;
 /**
  * Equipment pool for the Producer–Consumer pattern.
  * Manages access to kitchen equipment using {@link Semaphore} instances.
@@ -50,13 +51,17 @@ public class EquipmentPool {
         List<EquipmentType> acquired = new ArrayList<>(sorted.length);
         try {
             for (EquipmentType t : sorted) {
+                if (Main.DEBUG) System.out.println(Thread.currentThread().getName() + " ждёт " + t);
                 semaphores.get(t).acquire();
                 acquired.add(t);
+                if (Main.DEBUG) System.out.println(Thread.currentThread().getName() + " захватил " + t);
             }
         } catch (InterruptedException e) {
             // rollback: release permits acquired before the interruption
             for (EquipmentType t : acquired) {
                 semaphores.get(t).release();
+                if (Main.DEBUG) System.out.println(Thread.currentThread().getName()
+                        + " освободил " + t + " (откат)");
             }
             throw e;
         }
@@ -71,6 +76,8 @@ public class EquipmentPool {
         if (types == null) return;
         for (EquipmentType t : types) {
             semaphores.get(t).release();
+            if (Main.DEBUG) System.out.println(Thread.currentThread().getName()
+                    + " освободил " + t);
         }
     }
 }

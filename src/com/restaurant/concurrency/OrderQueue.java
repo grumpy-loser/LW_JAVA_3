@@ -6,6 +6,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import com.restaurant.app.Main;
 /**
  * Thread-safe order queue for the Producer–Consumer pattern.
  * Uses {@link LinkedBlockingQueue} to handle blocking on full/empty states.
@@ -36,7 +37,13 @@ public class OrderQueue {
      */
     public void put(Order order) throws InterruptedException {
         if (closed) throw new IllegalStateException("queue closed");
-        queue.put(order); // блокируем, если очередь заполнена
+        if (Main.DEBUG) System.out.println(Thread.currentThread().getName()
+                + " кладёт заказ #" + order.getId()
+                + " (size=" + queue.size() + "/" + capacity + ")");
+        queue.put(order);
+        if (Main.DEBUG) System.out.println(Thread.currentThread().getName()
+                + " положил заказ #" + order.getId()
+                + " (size=" + queue.size() + "/" + capacity + ")");
     }
     /**
      * Retrieves and removes an order from the queue. Blocks if the queue is empty.
@@ -64,6 +71,7 @@ public class OrderQueue {
      */
     public void close() {
         closed = true;
+        if (Main.DEBUG) System.out.println("очередь закрыта");
     }
 
     public boolean isClosed() { return closed; }

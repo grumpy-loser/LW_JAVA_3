@@ -14,6 +14,7 @@ import java.util.Scanner;
  */
 public class Main {
 
+    public static final boolean DEBUG = Boolean.getBoolean("restaurant.debug");
     public static void main(String[] args) throws InterruptedException {
         Scanner scanner = new Scanner(System.in);
         SimulationConfig cfg = readConfig(scanner);
