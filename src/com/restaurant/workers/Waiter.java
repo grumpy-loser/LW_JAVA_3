@@ -7,6 +7,8 @@ import com.restaurant.simulation.StatsCollector;
 
 import java.util.Random;
 
+import com.restaurant.app.Main;
+
 /**
  * A producer thread in the Producer–Consumer pattern.
  * Generates orders at random intervals and places them into the shared {@link OrderQueue}.
@@ -68,6 +70,8 @@ public class Waiter implements Runnable {
                 Order order = menu.generateOrder(makeOrderId(), maxItemsPerOrder);
                 queue.put(order);                  // first accept into the queue, blocks if the queue is full
                 stats.recordOrderCreated(order);   // then count
+                if (Main.DEBUG) System.out.println(Thread.currentThread().getName()
+                        + " создал заказ #" + order.getId());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt(); // restore the interrupt status and exit the loop gracefully
                 break;
@@ -76,6 +80,7 @@ public class Waiter implements Runnable {
                 break;
             }
         }
+        if (Main.DEBUG) System.out.println(Thread.currentThread().getName() + " остановлен");
     }
 
     /**

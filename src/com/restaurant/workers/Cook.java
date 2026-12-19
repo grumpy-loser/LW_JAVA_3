@@ -5,6 +5,8 @@ import com.restaurant.concurrency.OrderQueue;
 import com.restaurant.model.Order;
 import com.restaurant.simulation.StatsCollector;
 
+import com.restaurant.app.Main;
+
 /**
  * A consumer thread in the Producer–Consumer pattern.
  * Takes orders from the shared {@link OrderQueue}, acquires required equipment from
@@ -53,6 +55,8 @@ public class Cook implements Runnable {
                 if (queue.isClosed() && queue.isEmpty()) break;
                 continue;
             }
+            if (Main.DEBUG) System.out.println(Thread.currentThread().getName()
+                    + " взял заказ #" + order.getId());
 
             try {
                 equipmentPool.acquireAll(order.getRequiredEquipment());
@@ -64,11 +68,17 @@ public class Cook implements Runnable {
                 }
                 order.setCookedBy(id);
                 stats.recordOrderCompleted(order, id, waitMs, order.getTotalCookTimeMs());
+                if (Main.DEBUG) System.out.println(Thread.currentThread().getName()
+                        + " завершил заказ #" + order.getId()
+                        + " wait=" + waitMs + "ms");
             } catch (InterruptedException e) {
                 /** Order was not finished and will not be written down, it's lost */
+                if (Main.DEBUG) System.out.println(Thread.currentThread().getName()
+                        + " прерван на заказе #" + order.getId());
                 break;
             }
         }
+        if (Main.DEBUG) System.out.println(Thread.currentThread().getName() + " завершился");
     }
 
     public int getId() { return id; }

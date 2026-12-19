@@ -8,6 +8,8 @@ import com.restaurant.workers.Waiter;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import com.restaurant.app.Main;
 /**
  * Orchestrator: owns all shared resources and worker threads.
  * Lifecycle: new -> start() -> runFor(ms) -> (close() is called inside runFor).
@@ -54,6 +56,7 @@ public class Restaurant {
     /** Starts the simulation: records start time, then launches every thread. */
     public void start() {
         stats.markStart(); // before Thread.start() so timing starts with first worker
+        if (Main.DEBUG) System.out.println("Симуляция запущена");
         waiterThreads.forEach(Thread::start);
         cookThreads.forEach(Thread::start);
     }
@@ -72,6 +75,7 @@ public class Restaurant {
      *   6. mark end + print report
      */
     public void close() {
+        if (Main.DEBUG) System.out.println("Закрытие ресторана...");
         //  Сначала просим официантов остановиться (флаг)
         waiters.forEach(Waiter::stop);
 
