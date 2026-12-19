@@ -66,8 +66,8 @@ public class Waiter implements Runnable {
 
 
                 Order order = menu.generateOrder(makeOrderId(), maxItemsPerOrder);
-                stats.recordOrderCreated(order);
-                queue.put(order); // blocks if the queue is full
+                queue.put(order);                  // first accept into the queue, blocks if the queue is full
+                stats.recordOrderCreated(order);   // then count
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt(); // restore the interrupt status and exit the loop gracefully
                 break;

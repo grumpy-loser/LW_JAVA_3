@@ -43,40 +43,31 @@ public class Cook implements Runnable {
         while (true) {
             Order order;
             try {
-                // poll with timeout: allows the cook to periodically check
-                // the shutdown condition instead of waiting forever in take()
                 order = queue.poll(pollTimeoutMs);
             } catch (InterruptedException e) {
-                Thread.currentThread().interrupt(); // restore interrupt status
-                if (queue.isClosed() && queue.isEmpty()) break;
-                continue;
+                /** shutdown for Cook */
+                break;
             }
 
-            // no order within the timeout: check if it's time to shut down
             if (order == null) {
                 if (queue.isClosed() && queue.isEmpty()) break;
                 continue;
             }
 
-            // waiting time = from order creation to the moment cooking starts
-            long waitMs = System.currentTimeMillis() - order.getCreatedAtMs();
-
             try {
-                // blocks until all required equipment units are available
                 equipmentPool.acquireAll(order.getRequiredEquipment());
+                long waitMs = System.currentTimeMillis() - order.getCreatedAtMs();
                 try {
                     Thread.sleep(order.getTotalCookTimeMs());
                 } finally {
-                    // always release equipment, even if the thread was interrupted
                     equipmentPool.releaseAll(order.getRequiredEquipment());
                 }
+                order.setCookedBy(id);
+                stats.recordOrderCompleted(order, id, waitMs, order.getTotalCookTimeMs());
             } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                // the order is considered aborted
+                /** Order was not finished and will not be written down, it's lost */
+                break;
             }
-
-            order.setCookedBy(id);
-            stats.recordOrderCompleted(order, id, waitMs, order.getTotalCookTimeMs());
         }
     }
 
