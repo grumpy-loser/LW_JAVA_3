@@ -92,4 +92,9 @@ public class StatsCollector {
 
     public int getOrdersCreated()   { return ordersCreated.get(); }
     public int getOrdersCompleted() { return ordersCompleted.get(); }
+    //for tests
+    public long getTotalWaitMs() { return totalWaitMs.get(); }
+    public long getMaxWaitMs()   { return maxWaitMs.get(); }
+    public long getTotalCookMs() { return totalCookMs.get(); }
+    public long getDurationMs()  { return endMs - startMs; }
 }
